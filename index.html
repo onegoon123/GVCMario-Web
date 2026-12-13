@@ -81,13 +81,34 @@ config.autoSyncPersistentDataPath = true;
 const script = document.createElement("script");
 script.src = loaderUrl;
 script.onerror = () => fail("Unity loader");
-script.onload = () => createUnityInstance(canvas, config, value => progress.value = value)
-  .then(game => {
+script.onload = async () => {
+  // Unity 6000.6 uses 44100 Hz for Web audio channel reuse and seeking.
+  // Match that clock when Unity creates its context, then restore the browser API.
+  const NativeContext = window.AudioContext || window.webkitAudioContext;
+  const GameContext = NativeContext && new Proxy(NativeContext, {
+    construct(Context, args) {
+      if (args.length) return new Context(...args);
+      restoreContext();
+      try { return new Context({sampleRate: 44100}); }
+      catch { return new Context(); }
+    }
+  });
+  function restoreContext() {
+    if (GameContext && window.AudioContext === GameContext) window.AudioContext = NativeContext;
+  }
+  try {
+    if (GameContext) window.AudioContext = GameContext;
+    const game = await createUnityInstance(canvas, config, value => progress.value = value);
     loading.hidden = true;
     canvas.focus({preventScroll:true});
     fullscreen.disabled = false;
     fullscreen.onclick = () => {canvas.focus(); game.SetFullscreen(1)};
-  }).catch(fail);
+  } catch (error) {
+    fail(error);
+  } finally {
+    restoreContext();
+  }
+};
 document.body.appendChild(script);
 </script>
 </body>
