@@ -51,33 +51,21 @@ function unityShowBanner(message, type) {
   if (type === "error") fail(message);
   else console.warn(message);
 }
-var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/7293e0564747c7917125d991a7418e08.loader.js";
-      var config = {
-        arguments: [],
-        dataUrl: buildUrl + "/dfd413cb3d4450c4f92e5ee3621b5c36.data.unityweb",
-        frameworkUrl: buildUrl + "/79e0d40239a8da67048c5cdcaf4e5c59.framework.js.unityweb",
-        codeUrl: buildUrl + "/8a49af6aae2f8175cdc317c2a3bcc057.wasm.unityweb",
-        streamingAssetsUrl: "StreamingAssets",
-
-        // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
-        // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
-        // explicitly point to the element tree root that is displayed in fullscreen mode.
-        fullscreenElementID: "unity-fullscreen-container",
-
-        companyName: "DefaultCompany",
-        productName: "SMWP",
-        productVersion: "1.0",
-        showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
-      };
-config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-config.autoSyncPersistentDataPath = true;
+const buildUrl = "Build";
+const loaderUrl = buildUrl + "/fd41198b8bc7480af7e51fd73c74f536.loader.js";
+const config = {
+  dataUrl: buildUrl + "/8ef80dcde1d0b0a22231058d1b3fceac.data.unityweb",
+  frameworkUrl: buildUrl + "/79e0d40239a8da67048c5cdcaf4e5c59.framework.js.unityweb",
+  codeUrl: buildUrl + "/ae51615f1d7fd6bec69f2c67ac6fc2cb.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  fullscreenElementID: "unity-fullscreen-container",
+  companyName: "DefaultCompany",
+  productName: "SMWP",
+  productVersion: "1.0",
+  showBanner: unityShowBanner,
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+  autoSyncPersistentDataPath: true
+};
 const script = document.createElement("script");
 script.src = loaderUrl;
 script.onerror = () => fail("Unity loader");
