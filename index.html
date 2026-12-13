@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1c">
+<title>SMWP · GVCMario</title>
+<link rel="icon" href="data:,">
+<style>
+  * {box-sizing:border-box}
+  body {margin:0; height:100vh; height:100dvh; display:grid; place-items:center; background:#0a0f1c; color:#edf4ff; font:14px system-ui,sans-serif; overflow:hidden; overscroll-behavior:none}
+  main {width:min(100vw, calc((100dvh - 54px) * 400 / 224), 1200px)}
+  #unity-fullscreen-container {position:relative; width:100%; aspect-ratio:400/224; display:grid; place-items:center; background:#05070c}
+  canvas {display:block; width:100%; height:100%; position:absolute; outline:0; touch-action:none; user-select:none; -webkit-touch-callout:none; image-rendering:pixelated}
+  #unity-fullscreen-container:fullscreen canvas {width:min(100vw,178.5714vh);height:min(56vw,100vh)}
+  #loading {position:relative; text-align:center; max-width:90%; overflow-wrap:anywhere; pointer-events:none}
+  progress {display:block; margin:14px auto; width:min(250px,70vw); height:8px; accent-color:#ffc740}
+  footer {height:54px; display:flex; align-items:center; gap:18px; color:#b8c4d9; white-space:nowrap; padding:0 8px}
+  kbd {font:bold 14px ui-monospace,monospace; color:#fff}
+  button {margin-left:auto; color:#fff; cursor:pointer; font:inherit; border:1px solid #47536d; border-radius:5px; padding:6px 12px; background:#18223a}
+  button:hover {background:#26385d}
+  @media(max-width:680px){.extra{display:none}}
+  @media(pointer:coarse),(max-width:480px),(max-height:400px){
+    main {width:100%; height:100%; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+    #unity-fullscreen-container {height:100%; aspect-ratio:auto}
+    footer {display:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div id="unity-fullscreen-container">
+    <canvas id="unity-canvas" width="1200" height="672" tabindex="0" aria-label="SMWP 게임"></canvas>
+    <div id="loading" role="status">게임 불러오는 중<progress max="1" value="0" aria-label="로딩"></progress></div>
+  </div>
+  <footer>
+    <span><kbd>← ↑ ↓ →</kbd> 이동</span><span><kbd>Z</kbd> 확인 / 액션</span><span><kbd>X</kbd> 점프 / 뒤로</span>
+    <span class="extra"><kbd>C</kbd> 스핀</span><span class="extra"><kbd>R</kbd> 재시작</span><span class="extra"><kbd>Esc</kbd> 일시정지</span>
+    <button id="fullscreen" type="button" disabled>전체 화면</button>
+  </footer>
+</main>
+<script>
+const canvas = document.querySelector("canvas"), loading = document.querySelector("#loading");
+const progress = document.querySelector("progress"), fullscreen = document.querySelector("#fullscreen");
+function fail(error) {
+  console.error(error);
+  loading.hidden = false;
+  loading.textContent = "게임을 불러오지 못했습니다. 페이지를 새로고침해 주세요. " + error;
+}
+function unityShowBanner(message, type) {
+  if (type === "error") fail(message);
+  else console.warn(message);
+}
+var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/7293e0564747c7917125d991a7418e08.loader.js";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/e67f7964fb80ec18421a5479ac9eddd9.data.unityweb",
+        frameworkUrl: buildUrl + "/79e0d40239a8da67048c5cdcaf4e5c59.framework.js.unityweb",
+        codeUrl: buildUrl + "/8a49af6aae2f8175cdc317c2a3bcc057.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+
+        // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
+        // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
+        // explicitly point to the element tree root that is displayed in fullscreen mode.
+        fullscreenElementID: "unity-fullscreen-container",
+
+        companyName: "DefaultCompany",
+        productName: "SMWP",
+        productVersion: "1.0",
+        showBanner: unityShowBanner,
+        // errorHandler: function(err, url, line) {
+        //    alert("error " + err + " occurred at line " + line);
+        //    // Return 'true' if you handled this error and don't want Unity
+        //    // to process it further, 'false' otherwise.
+        //    return true;
+        // },
+      };
+config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+config.autoSyncPersistentDataPath = true;
+const script = document.createElement("script");
+script.src = loaderUrl;
+script.onerror = () => fail("Unity loader");
+script.onload = () => createUnityInstance(canvas, config, value => progress.value = value)
+  .then(game => {
+    loading.hidden = true;
+    canvas.focus({preventScroll:true});
+    fullscreen.disabled = false;
+    fullscreen.onclick = () => {canvas.focus(); game.SetFullscreen(1)};
+  }).catch(fail);
+document.body.appendChild(script);
+</script>
+</body>
+</html>
