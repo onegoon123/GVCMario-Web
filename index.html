@@ -19,11 +19,20 @@
   kbd {font:bold 14px ui-monospace,monospace; color:#fff}
   button {margin-left:auto; color:#fff; cursor:pointer; font:inherit; border:1px solid #47536d; border-radius:5px; padding:6px 12px; background:#18223a}
   button:hover {background:#26385d}
+  #mobile-screen {display:none; position:absolute; left:6px; top:45%; transform:translateY(-50%); width:44px; height:44px; padding:0; place-items:center; border:0; border-radius:10px; background:#18223ad9; color:#e0ebfb; touch-action:manipulation}
+  #mobile-screen:active {background:#344975}
+  #mobile-screen svg {width:22px; height:22px}
+  #mobile-screen[aria-pressed=false] .shrink, #mobile-screen[aria-pressed=true] .expand {display:none}
   @media(max-width:680px){.extra{display:none}}
   @media(pointer:coarse),(max-width:480px),(max-height:400px){
+    body {height:var(--visible-height,100dvh); grid-template-rows:minmax(0,1fr)}
     main {width:100%; height:100%; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
     #unity-fullscreen-container {height:100%; aspect-ratio:auto}
+    #mobile-screen:not([hidden]) {display:grid}
     footer {display:none}
+  }
+  @media(max-aspect-ratio:8/5){
+    #mobile-screen {top:6px; transform:none}
   }
 </style>
 </head>
@@ -32,6 +41,12 @@
   <div id="unity-fullscreen-container">
     <canvas id="unity-canvas" width="1200" height="672" tabindex="0" aria-label="SMWP 게임"></canvas>
     <div id="loading" role="status">게임 불러오는 중<progress max="1" value="0" aria-label="로딩"></progress></div>
+    <button id="mobile-screen" hidden type="button" aria-label="전체 화면" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+        <path class="expand" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>
+        <path class="shrink" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/>
+      </svg>
+    </button>
   </div>
   <footer>
     <span><kbd>← ↑ ↓ →</kbd> 이동</span><span><kbd>Z</kbd> 확인 / 액션</span><span><kbd>X</kbd> 점프 / 뒤로</span>
@@ -42,6 +57,51 @@
 <script>
 const canvas = document.querySelector("canvas"), loading = document.querySelector("#loading");
 const progress = document.querySelector("progress"), fullscreen = document.querySelector("#fullscreen");
+const main = document.querySelector("main");
+const mobileScreen = document.querySelector("#mobile-screen");
+const standardScreen = document.fullscreenEnabled && main.requestFullscreen;
+const webkitScreen = document.webkitFullscreenEnabled && main.webkitRequestFullscreen;
+mobileScreen.hidden = !standardScreen && !webkitScreen;
+function isGameFullscreen() {
+  return (document.fullscreenElement || document.webkitFullscreenElement) === main;
+}
+function fitScreen() {
+  const viewport = window.visualViewport;
+  const height = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
+  document.body.style.setProperty("--visible-height", height + "px");
+  const active = isGameFullscreen();
+  mobileScreen.setAttribute("aria-pressed", String(active));
+  mobileScreen.setAttribute("aria-label", active ? "전체 화면 종료" : "전체 화면");
+}
+window.visualViewport?.addEventListener("resize", fitScreen);
+window.addEventListener("resize", fitScreen);
+window.addEventListener("pageshow", fitScreen);
+document.addEventListener("fullscreenchange", fitScreen);
+document.addEventListener("webkitfullscreenchange", fitScreen);
+fitScreen();
+
+function screenDenied() {
+  if (!isGameFullscreen()) mobileScreen.hidden = true;
+  canvas.focus({preventScroll:true});
+}
+main.addEventListener("fullscreenerror", screenDenied);
+main.addEventListener("webkitfullscreenerror", screenDenied);
+mobileScreen.onclick = async () => {
+  canvas.focus({preventScroll:true});
+  // Fullscreen the safe-area wrapper so the exit control stays reachable.
+  try {
+    if (isGameFullscreen()) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else document.webkitExitFullscreen();
+    } else if (standardScreen) {
+      await main.requestFullscreen({navigationUI:"hide"});
+    } else if (webkitScreen) {
+      main.webkitRequestFullscreen();
+    }
+  } catch {
+    screenDenied();
+  }
+};
 function fail(error) {
   console.error(error);
   loading.hidden = false;
